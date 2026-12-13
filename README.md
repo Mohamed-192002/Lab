@@ -28,7 +28,7 @@ npm start
 ```
 
 الواجهة بتكلم الـ API عن طريق `proxy.conf.json` (أي طلب `/api` بيروح لـ 5080).
-قاعدة البيانات SQLite بتتعمل لوحدها في `ChemLab.Api/chemlab.db`.
+قاعدة البيانات SQLite بتتعمل لوحدها في `ChemLab.Api/App_Data/chemlab.db`.
 
 ## المميزات
 - جدول دوري كامل (118 عنصر) + أيونات ومركبات شائعة — اسحبها على السبورة أو دوس عليها.
@@ -55,3 +55,18 @@ npm start
 | GET | `/api/chemistry/molar-mass?formula=H2SO4` | الكتلة المولية |
 | GET/POST | `/api/boards` | السبورات المحفوظة |
 | GET/PUT/DELETE | `/api/boards/{id}` | سبورة واحدة |
+
+## الرفع أونلاين (MonsterASP.NET)
+الموقع كله بيشتغل كتطبيق واحد: الـ API بيقدّم صفحات Angular من `wwwroot`.
+
+1. اعمل الباكدج:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File deploy\publish.ps1
+   ```
+   بيطلع `publish\ChemLab` (و `publish\ChemLab.zip`).
+2. في لوحة تحكم MonsterASP: Websites → موقعك → **Scripting → Environment variables** → ضيف `GEMINI_API_KEY` بقيمة مفتاحك → Restart application.
+3. **Deploy → FTP / SFTP access** (أو File manager): ارفع **محتويات** `publish\ChemLab` جوه `\wwwroot` على السيرفر.
+   أو من Visual Studio: Deploy → فعّل WebDeploy → Download publish profile → Publish → Import profile.
+4. افتح `https://<اسم-موقعك>.runasp.net`.
+
+قاعدة البيانات بتتعمل لوحدها على السيرفر في `App_Data` (مش بتترفع من جهازك، ومش بتتفتح من المتصفح).

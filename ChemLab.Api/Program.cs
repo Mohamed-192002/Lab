@@ -5,8 +5,12 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// SQLite file in App_Data next to the app (not under wwwroot, so it is never served to the browser).
+// On a server it can be moved with the ConnectionStrings__Lab environment variable.
+var dataDir = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+Directory.CreateDirectory(dataDir);
 builder.Services.AddDbContext<LabDbContext>(o =>
-    o.UseSqlite(builder.Configuration.GetConnectionString("Lab") ?? "Data Source=chemlab.db"));
+    o.UseSqlite(builder.Configuration.GetConnectionString("Lab") ?? $"Data Source={Path.Combine(dataDir, "chemlab.db")}"));
 
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:4200"])
@@ -45,6 +49,10 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseCors();
+
+// The built Angular app is published into wwwroot, so one site serves both the pages and the API.
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 var api = app.MapGroup("/api");
 
@@ -107,6 +115,9 @@ boards.MapDelete("/{id:int}", async (int id, LabDbContext db) =>
     var deleted = await db.Boards.Where(b => b.Id == id).ExecuteDeleteAsync();
     return deleted > 0 ? Results.NoContent() : Results.NotFound();
 });
+
+// Angular routes (anything that isn't an API call or a file) load the app.
+app.MapFallbackToFile("index.html");
 
 app.Run();
 
