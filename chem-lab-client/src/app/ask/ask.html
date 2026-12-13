@@ -1,0 +1,66 @@
+﻿<section class="ask">
+  <form (submit)="$event.preventDefault(); ask()">
+    <span class="icon">🤖</span>
+    <input
+      [value]="text()"
+      (input)="text.set($any($event.target).value)"
+      placeholder="اكتب التفاعل اللي عايزه… مثلاً: تفاعل المية"
+      maxlength="300"
+      [disabled]="loading()"
+    />
+    <button class="primary" type="submit" [disabled]="loading() || !text().trim()">
+      {{ loading() ? 'بيدوّر…' : '✍️ اكتب المعادلة' }}
+    </button>
+  </form>
+
+  @if (!loading() && !results().length && !error()) {
+    <div class="examples">
+      جرّب:
+      @for (e of examples; track e) {
+        <button type="button" class="chip" (click)="ask(e)">{{ e }}</button>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="wait">🤖 الـ AI بيدوّر على التفاعل ويكتب المعادلة بشروطها…</div>
+  }
+
+  @if (error(); as err) {
+    <div class="err">⚠ {{ err }}</div>
+  }
+
+  @if (results().length) {
+    <div class="results">
+      <div class="summary">
+        <span>لقيت <b>{{ results().length }}</b> {{ results().length === 1 ? 'تفاعل' : 'تفاعلات' }} — أول واحد اتكتب على السبورة</span>
+        @if (remaining()) {
+          <button type="button" class="primary" (click)="writeAll()">✍️ اكتبهم كلهم ({{ remaining() }})</button>
+        }
+      </div>
+      @for (s of results(); track s.equation) {
+        <div class="rx" [class.done]="written().has(s.equation)">
+          <div class="info">
+            <b>{{ s.name }}</b>
+            <div class="eq" dir="ltr">
+              <chem-formula [value]="s.equation" />
+              @if (s.above || s.below) {
+                <span class="cond">
+                  @if (s.above) { <span>فوق: <chem-formula [value]="s.above" /></span> }
+                  @if (s.below) { <span>تحت: <chem-formula [value]="s.below" /></span> }
+                </span>
+              }
+            </div>
+            @if (s.explanation) { <small>{{ s.explanation }}</small> }
+          </div>
+          @if (written().has(s.equation)) {
+            <span class="ok">✓ اتكتبت على السبورة</span>
+          } @else {
+            <button type="button" (click)="write(s)">＋ اكتبها</button>
+          }
+        </div>
+      }
+      <button type="button" class="ghost close" (click)="clear()">✕ إخفاء</button>
+    </div>
+  }
+</section>

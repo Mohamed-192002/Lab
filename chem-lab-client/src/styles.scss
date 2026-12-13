@@ -1,0 +1,27 @@
+:root {
+  --bg: #eef1ec;
+  --card: #ffffff;
+  --line: #dfe4dc;
+  --ink: #1c2420;
+  --muted: #66716b;
+  --accent: #0f766e;
+  --chalk: #f5f2e8;
+  --ui-font: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  --formula-font: 'Cambria', 'STIX Two Text', 'Times New Roman', serif;
+  --chalk-font: 'Kalam', 'Comic Sans MS', 'Segoe Print', cursive;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  font-family: var(--ui-font);
+  background:
+    radial-gradient(circle at 1px 1px, rgb(0 0 0 / 0.05) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+sub, sup { line-height: 0; }

@@ -1,0 +1,17 @@
+﻿{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "chem-lab-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "ChemLab.Api", "--launch-profile", "http"],
+      "port": 5080
+    },
+    {
+      "name": "chem-lab-client",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "chem-lab-client", "start"],
+      "port": 4200
+    }
+  ]
+}

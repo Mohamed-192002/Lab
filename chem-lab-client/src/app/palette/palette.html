@@ -1,0 +1,80 @@
+<div class="palette">
+  <div class="tabs">
+    <button [class.on]="tab() === 'table'" (click)="tab.set('table')">الجدول الدوري</button>
+    <button [class.on]="tab() === 'ions'" (click)="tab.set('ions')">أيونات ومركبات</button>
+    <span class="hint">اسحب أي رمز للسبورة، أو دوس عليه يتكتب مكان المؤشر</span>
+    @if (tab() === 'table') {
+      <input class="search" type="search" placeholder="ابحث: Fe أو Iron" [value]="search()"
+             (input)="search.set($any($event.target).value)" dir="ltr" />
+    }
+  </div>
+
+  @if (tab() === 'table') {
+    @if (loadError()) {
+      <div class="error">مش قادر أوصل للـ API — اتأكد إن ChemLab.Api شغال على http://localhost:5080</div>
+    }
+    <div class="table-wrap" dir="ltr">
+      <div class="ptable">
+        @for (c of cells(); track c.el.number) {
+          <div class="cell cat-{{ c.el.category }}"
+               [class.dim]="isDimmed(c.el)"
+               [style.grid-row]="c.row" [style.grid-column]="c.col"
+               [chemPaletteItem]="c.tokens"
+               [attr.title]="c.el.name + ' — ' + c.el.mass"
+               (mouseenter)="hovered.set(c.el)" (mouseleave)="hovered.set(null)">
+            <span class="num">{{ c.el.number }}</span>
+            <span class="sym">{{ c.el.symbol }}</span>
+          </div>
+        }
+        <div class="cell placeholder cat-lanthanide" style="grid-row: 6; grid-column: 3">57–71</div>
+        <div class="cell placeholder cat-actinide" style="grid-row: 7; grid-column: 3">89–103</div>
+
+        <!-- element info box sits in the empty gap above the transition metals -->
+        <div class="info" style="grid-row: 1 / span 3; grid-column: 3 / span 10">
+          @if (hovered(); as el) {
+            <div class="big cat-{{ el.category }}">
+              <span class="num">{{ el.number }}</span>
+              <span class="sym">{{ el.symbol }}</span>
+              <span class="mass">{{ el.mass }}</span>
+            </div>
+            <div class="meta">
+              <b>{{ el.name }}</b>
+              <span>الكتلة الذرية: {{ el.mass }} g/mol</span>
+              <span>الدورة {{ el.period }}@if (el.group) { — المجموعة {{ el.group }} }</span>
+            </div>
+          } @else {
+            <div class="legend" dir="rtl">
+              @for (cat of categories; track cat.key) {
+                <button class="chip cat-{{ cat.key }}" [class.on]="highlight() === cat.key"
+                        (click)="highlight.set(highlight() === cat.key ? null : cat.key)">
+                  {{ cat.label }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="groups">
+      <h4>أيونات متعددة الذرات</h4>
+      <div class="chips" dir="ltr">
+        @for (it of ions; track it.label) {
+          <div class="item" [chemPaletteItem]="it.tokens" [attr.title]="it.hint">
+            <chem-formula class="f" [value]="it.label" />
+            <small>{{ it.hint }}</small>
+          </div>
+        }
+      </div>
+      <h4>مركبات شائعة</h4>
+      <div class="chips" dir="ltr">
+        @for (it of compounds; track it.label) {
+          <div class="item" [chemPaletteItem]="it.tokens" [attr.title]="it.hint">
+            <chem-formula class="f" [value]="it.label" />
+            <small>{{ it.hint }}</small>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

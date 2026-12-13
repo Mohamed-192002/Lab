@@ -1,0 +1,49 @@
+﻿<header class="top">
+  <div class="brand">
+    <span class="logo">⚗</span>
+    <div>
+      <h1>معمل الكيمياء</h1>
+      <small>سبورة المعادلات الكيميائية</small>
+    </div>
+  </div>
+
+  <input class="title" [value]="store.title()" (input)="setTitle($any($event.target).value)"
+         placeholder="اسم السبورة" maxlength="200" />
+  @if (store.dirty()) { <span class="dirty" title="فيه تعديلات مش محفوظة">●</span> }
+
+  <div class="actions">
+    <button (click)="newBoard()">＋ جديدة</button>
+    <button class="primary" (click)="save()" [disabled]="saving()">💾 حفظ</button>
+    <div class="menu">
+      <button (click)="toggleBoards()">📂 سبوراتي</button>
+      @if (showBoards()) {
+        <div class="dropdown">
+          @for (b of boards(); track b.id) {
+            <div class="row" [class.current]="b.id === store.boardId()" (click)="open(b)">
+              <div>
+                <b>{{ b.title }}</b>
+                <small>{{ b.lines.length }} سطر · {{ b.updatedAt | date: 'd/M/yyyy h:mm a' }}</small>
+              </div>
+              <button class="del" (click)="remove(b, $event)" title="مسح">✕</button>
+            </div>
+          } @empty {
+            <p class="none">مفيش سبورات محفوظة لسه</p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</header>
+
+<main>
+  <chem-ask />
+  <chem-palette />
+  <div class="workspace">
+    <chem-board />
+    <chem-analysis />
+  </div>
+</main>
+
+@if (toast(); as t) {
+  <div class="toast" [class.error]="t.error">{{ t.text }}</div>
+}

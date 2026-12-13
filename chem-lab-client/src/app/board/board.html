@@ -1,0 +1,161 @@
+﻿<section class="shell">
+  <!-- symbol keyboard -->
+  <div class="keys" dir="ltr">
+    <div class="kgroup">
+      @for (k of operators; track k.label) {
+        <div class="key k-{{ k.kind ?? 'plain' }}" [chemPaletteItem]="k.tokens" [attr.title]="k.hint">{{ k.label }}</div>
+      }
+    </div>
+    <div class="kgroup">
+      @for (k of digits; track k.label) {
+        <div class="key k-num" [chemPaletteItem]="k.tokens" [attr.title]="k.hint">{{ k.label }}</div>
+      }
+    </div>
+    <div class="kgroup">
+      @for (k of states; track k.label) {
+        <div class="key k-state" [chemPaletteItem]="k.tokens" [attr.title]="k.hint">{{ k.label }}</div>
+      }
+      @for (k of charges; track k.label) {
+        <div class="key k-charge" [chemPaletteItem]="k.tokens" [attr.title]="k.hint"><sup>{{ k.label }}</sup></div>
+      }
+    </div>
+    <div class="kgroup conds" dir="rtl">
+      <span class="klabel">شروط:</span>
+      @for (k of conditions; track k.label) {
+        <div class="key k-cond" [chemPaletteItem]="k.tokens" [attr.title]="k.hint"><chem-formula [value]="k.label" /></div>
+      }
+    </div>
+    <div class="kgroup history">
+      <button class="key" (click)="store.undo()" [disabled]="!store.canUndo()" title="تراجع (Ctrl+Z)">↶</button>
+      <button class="key" (click)="store.redo()" [disabled]="!store.canRedo()" title="إعادة (Ctrl+Y)">↷</button>
+    </div>
+  </div>
+
+  <!-- the chalkboard -->
+  <div class="frame">
+    <div class="chalk" #chalk tabindex="0" (keydown)="onKey($event)" (dragend)="onDragEnd()">
+      @for (line of store.lines(); track $index; let li = $index) {
+        <div class="line"
+             [class.active]="li === store.activeLine()"
+             [class.drop]="dropTarget()?.line === li"
+             (click)="onLineClick($event, li)"
+             (dragover)="onLineDragOver($event, li)"
+             (drop)="onDrop($event)">
+          <span class="ln">{{ li + 1 }}</span>
+
+          @if (editing() === li) {
+            <input class="line-edit" dir="ltr" #ed
+                   [value]="store.lineTexts()[li]"
+                   placeholder="مثال: 2H2 + O2 -> 2H2O   أو   Fe^3+ + e^- -> Fe^2+"
+                   (keydown.enter)="finishEdit(li, ed.value, true)"
+                   (keydown.escape)="finishEdit(li, ed.value, false)"
+                   (blur)="finishEdit(li, ed.value, true)" />
+          } @else {
+            <div class="tokens" dir="ltr">
+              @for (ch of chunks(line); track ch[0].tk.id) {
+              <span class="chunk">
+              @for (x of ch; track x.tk.id) {
+                @let tk = x.tk; @let i = x.i;
+                @if (dropTarget()?.line === li && dropTarget()?.index === i) { <span class="drop-mark"></span> }
+                @if (li === store.activeLine() && store.caret() === i && !store.drag()) { <span class="caret"></span> }
+                <span class="tok t-{{ tk.t }}"
+                      [class.sub]="isSub(line, i)"
+                      [class.coef]="tk.t === 'num' && !isSub(line, i)"
+                      draggable="true"
+                      (dragstart)="onTokDragStart($event, li, i)"
+                      (click)="onTokClick($event, li, i)"
+                      (dblclick)="store.remove(li, i)">
+                  @switch (tk.t) {
+                    @case ('grp') {
+                      @if (parens(line, i)) {(}<chem-formula [value]="tk.v" />@if (parens(line, i)) {)}
+                    }
+                    @case ('charge') { {{ chargeLabel(tk.v) }} }
+                    @case ('arrow') {
+                      <span class="arrow-box" title="دوس على السهم عشان تكتب شروط التفاعل">
+                        <span class="cond above">@if (tk.above) {<chem-formula [value]="tk.above" />}</span>
+                        <span class="glyph">{{ tk.v }}</span>
+                        <span class="cond below">@if (tk.below) {<chem-formula [value]="tk.below" />}</span>
+                      </span>
+                    }
+                    @case ('cond') { <chem-formula [value]="tk.v" /> }
+                    @default { {{ tk.v }} }
+                  }
+                </span>
+              }
+              </span>
+              }
+              @if (dropTarget()?.line === li && dropTarget()?.index === line.length) { <span class="drop-mark"></span> }
+              @if (li === store.activeLine() && store.caret() === line.length && !store.drag()) { <span class="caret"></span> }
+              @if (!line.length) {
+                <span class="placeholder">اسحب العناصر هنا… أو اكتب بالكيبورد (H, 2, +, &gt;)</span>
+              }
+            </div>
+          }
+
+          @switch (status(li)) {
+            @case ('ok') { <span class="status ok" title="المعادلة موزونة">✓</span> }
+            @case ('off') { <span class="status off" title="المعادلة مش موزونة">≠</span> }
+            @case ('err') { <span class="status err" title="فيه خطأ في المعادلة">!</span> }
+          }
+
+          <div class="line-actions">
+            <button (click)="startEdit(li)" title="اكتب السطر كنص">✎</button>
+            <button (click)="store.duplicateLine(li)" title="تكرار السطر">⧉</button>
+            <button (click)="store.clearLine(li)" title="مسح محتوى السطر">⌫</button>
+            <button (click)="store.removeLine(li)" title="حذف السطر">✕</button>
+          </div>
+        </div>
+
+        @if (condEdit()?.line === li) {
+          @let arrowTok = line[condEdit()!.index];
+          <div class="cond-editor" (keydown)="$event.stopPropagation()">
+            <div class="fields">
+              <label>فوق السهم
+                <input dir="ltr" #ab [value]="arrowTok?.above ?? ''" (focus)="condField.set('above')"
+                       placeholder="مثلاً MnO2 أو Fe" (keydown.enter)="saveConditions(ab.value, be.value)" />
+              </label>
+              <label>تحت السهم
+                <input dir="ltr" #be [value]="arrowTok?.below ?? ''" (focus)="condField.set('below')"
+                       placeholder="مثلاً Δ أو 450°C" (keydown.enter)="saveConditions(ab.value, be.value)" />
+              </label>
+              <div class="arrow-kind">
+                <button [class.on]="condArrow() === '→'" (click)="condArrow.set('→')">→</button>
+                <button [class.on]="condArrow() === '⇌'" (click)="condArrow.set('⇌')">⇌</button>
+              </div>
+            </div>
+            <div class="quick">
+              @for (c of conditions; track c.label) {
+                <button (click)="appendCondition(condField() === 'above' ? ab : be, c.tokens[0].v)" [attr.title]="c.hint">
+                  <chem-formula [value]="c.label" />
+                </button>
+              }
+            </div>
+            <div class="btns">
+              <button class="primary" (click)="saveConditions(ab.value, be.value)">حفظ</button>
+              <button (click)="saveConditions('', '')">مسح الشروط</button>
+              <button (click)="condEdit.set(null)">إلغاء</button>
+            </div>
+          </div>
+        }
+      }
+
+      <div class="new-line"
+           [class.drop]="dropTarget()?.index === -1"
+           (click)="store.addLine(store.lines().length - 1); focusBoard()"
+           (dragover)="onNewLineDragOver($event)"
+           (drop)="onDrop($event)">
+        + سطر جديد
+      </div>
+    </div>
+
+    <div class="tray">
+      <span class="tip">دبل كليك على أي رمز يمسحه · Enter سطر جديد · الأسهم تحرك المؤشر</span>
+      @if (store.drag()?.kind === 'move') {
+        <div class="trash" [class.over]="overTrash()"
+             (dragover)="onTrashDragOver($event)"
+             (dragleave)="overTrash.set(false)"
+             (drop)="onTrashDrop($event)">🗑 اسحب هنا للمسح</div>
+      }
+    </div>
+  </div>
+</section>

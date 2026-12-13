@@ -1,0 +1,27 @@
+# .NET (ChemLab.Api)
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Local SQLite database (boards + AI answers cache): created on first run
+*.db
+*.db-shm
+*.db-wal
+
+# Angular (chem-lab-client) — it also has its own .gitignore
+node_modules/
+.angular/
+dist/
+
+# Secrets / local settings: API keys live in environment variables, never in the repo
+.env
+*.env
+appsettings.*.local.json
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/

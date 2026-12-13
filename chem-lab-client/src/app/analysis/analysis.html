@@ -1,0 +1,121 @@
+<aside class="panel">
+  <header>
+    <h3>تحليل السطر {{ store.activeLine() + 1 }}</h3>
+    @if (store.activeText()) {
+      <button class="ghost" (click)="copy()">{{ copied() ? 'اتنسخ ✓' : 'نسخ كنص' }}</button>
+    }
+  </header>
+
+  @if (store.activeText()) {
+    <section class="reactions">
+      @if (store.activeCompleting()) {
+        <div class="ai-wait">🤖 الـ AI بيتعرف على التفاعل وشروطه…</div>
+      } @else if (c(); as res) {
+        @if (res.error) {
+          <div class="ai-err">⚠ {{ res.error }}</div>
+        } @else if (!res.suggestions.length) {
+          <div class="ai-none">🤖 الـ AI مش شايف إن المواد دي بتتفاعل مع بعض</div>
+        }
+        @for (s of res.suggestions; track s.equation) {
+          <div class="rx" [class.exact]="s.exact">
+            <div class="rx-name">{{ s.exact ? '🧪 التفاعل ده:' : '💡 تقصد؟' }} <b>{{ s.name }}</b></div>
+            <div class="rx-eq" dir="ltr">
+              <chem-formula [value]="s.equation" />
+            </div>
+            @if (s.above || s.below) {
+              <div class="rx-cond">
+                @if (s.above) { <span>فوق السهم: <chem-formula [value]="s.above" /></span> }
+                @if (s.below) { <span>تحت السهم: <chem-formula [value]="s.below" /></span> }
+              </div>
+            }
+            @if (s.explanation) { <p class="rx-why">{{ s.explanation }}</p> }
+            @if (!s.exact || !lineComplete(s)) {
+              <button class="primary" (click)="useSuggestion(s)">
+                {{ s.exact ? '✨ أكمل المعادلة (وزن + شروط)' : '✨ استخدم دي' }}
+              </button>
+            } @else {
+              <div class="done">✓ المعادلة كاملة بشروطها</div>
+            }
+          </div>
+        }
+        @if (res.suggestions.length) {
+          <label class="auto">
+            <input type="checkbox" [checked]="store.autoConditions()" (change)="store.toggleAutoConditions()" />
+            حط شروط التفاعل فوق السهم لوحده
+          </label>
+        }
+      }
+    </section>
+  }
+
+  @if (!store.activeText()) {
+    <p class="empty">اكتب أو اسحب معادلة على السبورة وهتظهر هنا: عدد الذرات في كل ناحية، الكتل المولية، وزرار يوزن المعادلة تلقائيًا.</p>
+  } @else if (!a()) {
+    <p class="empty">بحلل المعادلة…</p>
+  } @else if (!a()!.isValid) {
+    <div class="badge err">⚠ {{ a()!.error }}</div>
+    <p class="text" dir="ltr">{{ store.activeText() }}</p>
+  } @else {
+    @let r = a()!;
+    @if (r.isBalanced) {
+      <div class="badge ok">✓ المعادلة موزونة</div>
+    } @else {
+      <div class="badge off">≠ المعادلة مش موزونة</div>
+      @if (r.balancedEquation) {
+        <div class="suggest">
+          <span>الوزن الصحيح:</span>
+          <code dir="ltr">{{ r.balancedEquation }}</code>
+          <button class="primary" (click)="balance()">⚖ وزن المعادلة</button>
+        </div>
+      } @else if (r.balanceMessage) {
+        <p class="note">{{ r.balanceMessage }}</p>
+      }
+    }
+
+    <h4>عدد الذرات</h4>
+    <table>
+      <thead>
+        <tr><th>العنصر</th><th>المتفاعلات</th><th>النواتج</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (x of r.atoms; track x.element) {
+          <tr [class.bad]="!x.balanced">
+            <td class="sym">{{ x.element }}</td>
+            <td>{{ x.left }}</td>
+            <td>{{ x.right }}</td>
+            <td>{{ x.balanced ? '✓' : '✗' }}</td>
+          </tr>
+        }
+        @if (r.leftCharge || r.rightCharge) {
+          <tr [class.bad]="r.leftCharge !== r.rightCharge">
+            <td>الشحنة</td>
+            <td>{{ r.leftCharge }}</td>
+            <td>{{ r.rightCharge }}</td>
+            <td>{{ r.leftCharge === r.rightCharge ? '✓' : '✗' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <h4>المواد والكتل المولية</h4>
+    <div class="species">
+      @for (side of [{ name: 'متفاعلات', list: r.reactants }, { name: 'نواتج', list: r.products }]; track side.name) {
+        <div class="side-label">{{ side.name }}</div>
+        @for (s of side.list; track $index) {
+          <div class="sp">
+            <span class="f" dir="ltr">
+              @if (s.coefficient !== 1) { <b>{{ s.coefficient }}</b> }
+              <chem-formula [value]="s.formula" />@if (s.charge) {<sup>{{ charge(s.charge) }}</sup>}
+              @if (s.state) { <small>{{ s.state }}</small> }
+            </span>
+            <span class="m">{{ s.molarMass }} g/mol</span>
+          </div>
+        }
+      }
+    </div>
+    <p class="mass-check">
+      كتلة المتفاعلات {{ totalLeftMass() }} g — كتلة النواتج {{ totalRightMass() }} g
+      @if (r.isBalanced) { <span>(قانون بقاء الكتلة ✓)</span> }
+    </p>
+  }
+</aside>
