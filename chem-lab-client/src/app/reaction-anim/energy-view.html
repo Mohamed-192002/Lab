@@ -1,0 +1,96 @@
+@let s = scene();
+@let l = levels();
+<svg class="stage energy" viewBox="0 0 900 400" role="img" aria-label="مخطط الطاقة للتفاعل">
+  <defs>
+    <marker id="en-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="context-stroke" />
+    </marker>
+    <radialGradient id="en-shine" cx="35%" cy="30%" r="70%">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.85" />
+      <stop offset="0.35" stop-color="#fff" stop-opacity="0.12" />
+      <stop offset="1" stop-color="#000" stop-opacity="0.3" />
+    </radialGradient>
+    <radialGradient id="en-boom">
+      <stop offset="0" stop-color="#fef08a" stop-opacity="0.8" />
+      <stop offset="1" stop-color="#fef08a" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- axes -->
+  <line class="axis" x1="100" y1="360" x2="100" y2="30" marker-end="url(#en-arrow)" />
+  <line class="axis" x1="100" y1="360" x2="850" y2="360" marker-end="url(#en-arrow)" />
+  <text class="axis-txt" x="88" y="200" transform="rotate(-90 88 200)">الطاقة</text>
+  <text class="axis-txt" x="475" y="388">مسار التفاعل</text>
+
+  <!-- the curves -->
+  @if (uncatalyzed()) {
+    <path [attr.d]="uncatalyzed()" class="curve faint" />
+    <text class="mini" [attr.x]="PEAK_X" [attr.y]="l.peak - 10">من غير عامل حفاز</text>
+    <text class="mini cat" [attr.x]="PEAK_X" [attr.y]="l.catPeak + 22">بالعامل الحفاز ({{ catalystText() }})</text>
+  }
+  <path [attr.d]="main()" class="curve" />
+
+  <!-- reactant level kept as a guide, to compare with the products -->
+  <line class="guide" x1="250" [attr.y1]="l.yR" x2="790" [attr.y2]="l.yR" [attr.opacity]="s.showDH" />
+
+  <text class="lvl" x="175" [attr.y]="l.yR + 26">المتفاعلات</text>
+  <text class="lvl f" x="175" [attr.y]="l.yR + 46" direction="ltr">{{ reactantText() }}</text>
+  <text class="lvl" x="735" [attr.y]="l.yP + 26" [attr.opacity]="0.35 + 0.65 * s.showDH">النواتج</text>
+  <text class="lvl f" x="735" [attr.y]="l.yP + 46" direction="ltr" [attr.opacity]="0.35 + 0.65 * s.showDH">{{ productText() }}</text>
+
+  <!-- activation energy -->
+  <g [attr.opacity]="s.showEa" class="ea">
+    <line x1="232" [attr.y1]="l.yR - 4" x2="232" [attr.y2]="s.peak + 4" marker-start="url(#en-arrow)" marker-end="url(#en-arrow)" />
+    <line class="guide" x1="232" [attr.y1]="s.peak" x2="450" [attr.y2]="s.peak" />
+    <text x="222" [attr.y]="(l.yR + s.peak) / 2" class="br-txt end">طاقة التنشيط</text>
+    <text x="222" [attr.y]="(l.yR + s.peak) / 2 + 18" class="br-txt end" direction="ltr">Ea</text>
+  </g>
+
+  <!-- ΔH -->
+  @if (kind() !== 'unknown' && kind() !== 'zero') {
+    <g [attr.opacity]="s.showDH" class="dh" [class.exo]="kind() === 'exo'" [class.endo]="kind() === 'endo'">
+      <line x1="790" [attr.y1]="l.yR" x2="790" [attr.y2]="l.yP" marker-end="url(#en-arrow)" />
+      <text x="800" [attr.y]="(l.yR + l.yP) / 2" class="br-txt start" direction="ltr">{{ dHText() }}</text>
+      <text x="800" [attr.y]="(l.yR + l.yP) / 2 + 20" class="br-txt start">{{ kind() === 'exo' ? 'طارد للحرارة' : 'ماص للحرارة' }}</text>
+    </g>
+  } @else {
+    <text x="790" [attr.y]="l.yP - 30" class="br-txt" [attr.opacity]="s.showDH">{{ kind() === 'zero' ? 'ΔH ≈ 0' : 'ΔH = ؟' }}</text>
+  }
+
+  <!-- energy going in while climbing -->
+  @if (s.heatIn > 0) {
+    @for (k of [-1, 0, 1]; track k) {
+      <line class="in" [attr.x1]="s.x + k * 26" [attr.y1]="s.y + 70" [attr.x2]="s.x + k * 9" [attr.y2]="s.y + 22"
+            marker-end="url(#en-arrow)" [attr.opacity]="s.heatIn" />
+    }
+    <text class="flow-txt in-txt" [attr.x]="s.x" [attr.y]="s.y + 90" [attr.opacity]="s.heatIn">+ {{ energyWord() }}</text>
+  }
+  @if (s.endoIn > 0) {
+    @for (k of [-1, 0, 1]; track k) {
+      <line class="in cold" [attr.x1]="s.x + k * 30" [attr.y1]="s.y - 60" [attr.x2]="s.x + k * 10" [attr.y2]="s.y - 20"
+            marker-end="url(#en-arrow)" [attr.opacity]="s.endoIn" />
+    }
+    <text class="flow-txt cold-txt" [attr.x]="s.x" [attr.y]="s.y - 70" [attr.opacity]="s.endoIn">بيسحب حرارة</text>
+  }
+
+  <!-- heat given out while going down -->
+  @if (s.heatOut > 0) {
+    @for (a of [-2.4, -1.6, -0.8, 0, 0.8]; track a) {
+      <line class="out" [attr.x1]="s.x + 18 * cos(a)" [attr.y1]="s.y + 18 * sin(a)" [attr.x2]="s.x + 52 * cos(a)" [attr.y2]="s.y + 52 * sin(a)"
+            marker-end="url(#en-arrow)" [attr.opacity]="s.heatOut" />
+    }
+    <text class="flow-txt out-txt" [attr.x]="s.x + 60" [attr.y]="s.y - 46" [attr.opacity]="s.heatOut">حرارة طالعة 🔥</text>
+  }
+
+  @if (s.boom > 0.01) {
+    <circle [attr.cx]="s.x" [attr.cy]="s.y" r="44" fill="url(#en-boom)" [attr.opacity]="s.boom" />
+  }
+
+  <!-- the reacting particles -->
+  <g [attr.transform]="'translate(' + s.x + ' ' + s.y + ')'">
+    <circle r="14" [attr.fill]="s.after ? '#c084fc' : '#60a5fa'" class="ball" />
+    <circle r="14" fill="url(#en-shine)" />
+  </g>
+  <text class="ball-txt" [attr.x]="s.x" [attr.y]="s.y - 24" direction="ltr">{{ s.after ? productText() : reactantText() }}</text>
+</svg>
+<p class="hint">ΔH محسوبة من حرارة التكوين القياسية للمواد (25°C) بالمعاملات اللي في المعادلة. ارتفاع «التل» توضيحي مش بالقيمة الحقيقية.</p>

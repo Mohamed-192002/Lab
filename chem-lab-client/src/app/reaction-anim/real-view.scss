@@ -1,0 +1,24 @@
+.real { background: #1d2127; }
+
+.tags ::ng-deep .rtag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #1f2937;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.35);
+  white-space: nowrap;
+  will-change: transform, opacity;
+  b { font-weight: 700; }
+  small { font-size: 11.5px; color: #4b5563; }
+  &.obs { background: rgb(250 204 21 / 0.95); }
+  &.prod { background: rgb(134 239 172 / 0.95); }
+}

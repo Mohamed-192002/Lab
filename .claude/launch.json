@@ -9,8 +9,8 @@
     },
     {
       "name": "chem-lab-client",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "chem-lab-client", "start"],
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:Path = \"$env:LOCALAPPDATA\\pi-node\\current;$env:Path\"; npm --prefix chem-lab-client start"],
       "port": 4200
     }
   ]

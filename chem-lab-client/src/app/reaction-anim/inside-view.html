@@ -1,0 +1,34 @@
+<div class="inside" #host>
+  <div class="tags" #tags></div>
+
+  @if (loading()) {
+    <div class="veil">⏳ بنجهّز المشهد ثلاثي الأبعاد…</div>
+  }
+  @if (failed(); as f) {
+    <div class="veil err">⚠ {{ f }}</div>
+  }
+
+  @if (!loading() && !failed()) {
+    <div class="hud start">
+      @if (heated() || kind() !== 'unknown') {
+        <div class="thermo" [class.hot]="hud().temp >= 40" [class.cold]="hud().temp < 18">🌡️ {{ hud().temp }}°C</div>
+        <div class="speed">
+          <span>سرعة الجزيئات</span>
+          <i><b [style.width.%]="hud().speed * 100"></b></i>
+        </div>
+      }
+      @if (inWater()) { <div class="where">💧 انت جوه المحلول</div> }
+      @if (catalystName()) { <div class="where">⬛ تحت: سطح العامل الحفاز ({{ catalystName() }})</div> }
+    </div>
+    <div class="hud end">
+      <button type="button" (click)="resetView()" title="رجّع الكاميرا">🎥 اسحب عشان تبص حواليك · العجلة للتقريب</button>
+    </div>
+  }
+</div>
+
+<div class="legend">
+  <span class="ttl">الذرات:</span>
+  @for (e of elements(); track e.el) {
+    <span class="chip"><i [style.background]="e.color"></i><b dir="ltr">{{ e.el }}</b></span>
+  }
+</div>

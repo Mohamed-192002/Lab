@@ -1,0 +1,80 @@
+.inside {
+  position: relative;
+  margin-top: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 2 / 1;
+  background: #040a12;
+  box-shadow: inset 0 0 30px rgb(0 0 0 / 0.5);
+  user-select: none;
+
+  ::ng-deep canvas { display: block; width: 100% !important; height: auto !important; cursor: grab; touch-action: none; }
+  ::ng-deep canvas:active { cursor: grabbing; }
+}
+
+.tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  ::ng-deep .tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-family: var(--formula-font);
+    font-size: 16px;
+    color: #1f2937;
+    background: rgb(250 204 21 / 0.92);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+    white-space: nowrap;
+    direction: ltr;
+    will-change: transform, opacity;
+  }
+  ::ng-deep .tag.prod { background: rgb(192 132 252 / 0.95); color: #fff; }
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  color: rgb(255 255 255 / 0.75);
+  &.err { color: #fecaca; }
+}
+
+.hud {
+  position: absolute;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  pointer-events: none;
+  &.start { inset-inline-start: 12px; }
+  &.end { inset-inline-end: 12px; pointer-events: auto; }
+  > * {
+    padding: 4px 10px;
+    border-radius: 10px;
+    background: rgb(0 0 0 / 0.45);
+    backdrop-filter: blur(3px);
+    color: var(--chalk);
+  }
+  .thermo { font-size: 17px; font-weight: 700; &.hot { color: #fca5a5; } &.cold { color: #7dd3fc; } }
+  .speed {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    i { width: 90px; height: 7px; border-radius: 99px; background: rgb(255 255 255 / 0.15); overflow: hidden; }
+    b { display: block; height: 100%; background: linear-gradient(90deg, #facc15, #f97316, #ef4444); }
+  }
+  button {
+    font: inherit;
+    font-size: 12.5px;
+    border: 0;
+    cursor: pointer;
+    color: rgb(255 255 255 / 0.75);
+    &:hover { color: #fff; }
+  }
+}

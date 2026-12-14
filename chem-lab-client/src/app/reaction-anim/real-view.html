@@ -1,0 +1,19 @@
+<div class="inside real" #host>
+  <div class="tags" #tags></div>
+
+  @if (loading()) {
+    <div class="veil">⏳ بنجهّز الترابيزة والأدوات…</div>
+  }
+  @if (failed(); as f) {
+    <div class="veil err">⚠ {{ f }}</div>
+  }
+
+  @if (!loading() && !failed()) {
+    <div class="hud start">
+      <div class="thermo" [class.hot]="hud().temp >= 40" [class.cold]="hud().temp < 18">🌡️ {{ hud().temp }}°C</div>
+    </div>
+    <div class="hud end">
+      <button type="button" (click)="resetView()" title="رجّع الكاميرا">🎥 اسحب عشان تلف حوالين التجربة · العجلة للتقريب</button>
+    </div>
+  }
+</div>

@@ -1,14 +1,15 @@
-﻿import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+﻿import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { BoardStore } from '../core/board-store';
 import { groupNeedsParens, numRole } from '../core/equation';
 import { Line, Token } from '../core/models';
 import { CHARGES, CONDITIONS, DIGITS, OPERATORS, STATES } from '../core/palette-data';
 import { PaletteItemDirective } from '../palette/palette-item.directive';
+import { ReactionAnim } from '../reaction-anim/reaction-anim';
 import { Formula } from '../shared/formula';
 
 @Component({
   selector: 'chem-board',
-  imports: [PaletteItemDirective, Formula],
+  imports: [PaletteItemDirective, Formula, ReactionAnim],
   templateUrl: './board.html',
   styleUrl: './board.scss',
 })
@@ -80,6 +81,36 @@ export class Board {
 
   chargeLabel(v: string) {
     return v.replace('-', '−');
+  }
+
+  // ---------- reaction animation ----------
+
+  /** Line whose reaction animation is open. */
+  readonly animLine = signal<number | null>(null);
+
+  readonly animData = computed(() => {
+    const li = this.animLine();
+    if (li === null) return null;
+    const analysis = this.store.analysisFor(li);
+    if (!analysis) return null;
+    const ai = this.store.completionFor(li)?.suggestions.find((s) => s.exact);
+    return {
+      analysis,
+      arrow: this.store.lines()[li]?.find((t) => t.t === 'arrow') ?? null,
+      name: ai?.name ?? null,
+      explanation: ai?.explanation ?? null,
+    };
+  });
+
+  /** Only a full equation (reactants → products) can be animated. */
+  canAnimate(li: number) {
+    const a = this.store.analysisFor(li);
+    return !!a?.isValid && a.reactants.length > 0 && a.products.length > 0;
+  }
+
+  closeAnim() {
+    this.animLine.set(null);
+    this.focusBoard();
   }
 
   status(li: number): 'ok' | 'off' | 'err' | null {

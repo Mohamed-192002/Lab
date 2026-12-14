@@ -98,6 +98,10 @@
             @case ('err') { <span class="status err" title="فيه خطأ في المعادلة">!</span> }
           }
 
+          @if (canAnimate(li)) {
+            <button class="play" (click)="$event.stopPropagation(); animLine.set(li)" title="شوف التفاعل بيحصل إزاي">▶</button>
+          }
+
           <div class="line-actions">
             <button (click)="startEdit(li)" title="اكتب السطر كنص">✎</button>
             <button (click)="store.duplicateLine(li)" title="تكرار السطر">⧉</button>
@@ -158,4 +162,9 @@
       }
     </div>
   </div>
+
+  @if (animData(); as d) {
+    <chem-reaction-anim [analysis]="d.analysis" [arrow]="d.arrow" [name]="d.name" [explanation]="d.explanation"
+                        (close)="closeAnim()" />
+  }
 </section>

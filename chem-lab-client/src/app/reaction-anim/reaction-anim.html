@@ -1,0 +1,162 @@
+<div class="backdrop" (click)="close.emit()">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label="التفاعل خطوة بخطوة" (click)="$event.stopPropagation()">
+    <header>
+      <div>
+        <h3>🎬 {{ name() || 'التفاعل بيحصل إزاي؟' }}</h3>
+        @if (!plan().error) {
+          <div class="eq" dir="ltr">
+            @for (s of plan().reactantList; track $index) {
+              @if ($index) { <span class="op">+</span> }
+              <span class="sp">@if (s.n > 1) {<b>{{ s.n }}</b>}<chem-formula [value]="s.formula" />@if (s.charge) {<sup>{{ charge(s.charge) }}</sup>}</span>
+            }
+            <span class="arrow">
+              <small>@if (above()) {<chem-formula [value]="above()" />}</small>
+              <span>{{ arrowGlyph() }}</span>
+              <small>@if (below()) {<chem-formula [value]="below()" />}</small>
+            </span>
+            @for (s of plan().productList; track $index) {
+              @if ($index) { <span class="op">+</span> }
+              <span class="sp">@if (s.n > 1) {<b>{{ s.n }}</b>}<chem-formula [value]="s.formula" />@if (s.charge) {<sup>{{ charge(s.charge) }}</sup>}</span>
+            }
+          </div>
+        }
+      </div>
+      <button class="x" (click)="close.emit()" title="إغلاق (Esc)">✕</button>
+    </header>
+
+    @if (plan(); as p) {
+      @if (p.error) {
+        <p class="msg">⚠ {{ p.error }}</p>
+      } @else {
+        <nav class="modes" role="tablist" aria-label="طريقة العرض">
+          @for (m of modes; track m.id) {
+            <button role="tab" [attr.aria-selected]="mode() === m.id" [class.on]="mode() === m.id" (click)="setMode(m.id)">
+              <span>{{ m.icon }}</span>{{ m.label }}
+            </button>
+          }
+        </nav>
+
+        @if (p.usedBalanced) {
+          <p class="note">المعادلة على السبورة مش موزونة، فبنعرضها بعد الوزن عشان عدد الذرات يبقى زي ما هو.</p>
+        }
+
+        @if (mode() === 'lab') {
+          <chem-lab-view [time]="time()" [step]="step()" [reactants]="labSubs().r" [products]="labSubs().p"
+                         [cond]="cond()" [deltaH]="deltaH()" />
+        } @else if (mode() === 'energy') {
+          <chem-energy-view [time]="time()" [step]="step()" [cond]="cond()" [deltaH]="deltaH()"
+                            [reactantText]="reactantText()" [productText]="productText()" />
+        } @else if (mode() === 'inside') {
+          <chem-inside-view [time]="time()" [step]="step()" [analysis]="analysis()" [rc]="coefs().r" [pc]="coefs().p"
+                            [cond]="cond()" [deltaH]="deltaH()" [inWater]="inWater()"
+                            [reactantText]="reactantText()" [productText]="productText()" />
+        } @else if (mode() === 'real') {
+          <chem-real-view [time]="time()" [analysis]="analysis()" [rc]="coefs().r" [pc]="coefs().p" [cond]="cond()" [deltaH]="deltaH()" />
+        } @else {
+        @let f = frame();
+        <svg class="stage" viewBox="0 0 900 400" role="img" aria-label="رسم متحرك للتفاعل">
+          <defs>
+            <radialGradient id="rx-shine" cx="35%" cy="30%" r="70%">
+              <stop offset="0" stop-color="#fff" stop-opacity="0.85" />
+              <stop offset="0.35" stop-color="#fff" stop-opacity="0.12" />
+              <stop offset="1" stop-color="#000" stop-opacity="0.3" />
+            </radialGradient>
+            <radialGradient id="rx-heat">
+              <stop offset="0" stop-color="#fb923c" stop-opacity="0.75" />
+              <stop offset="0.6" stop-color="#f97316" stop-opacity="0.2" />
+              <stop offset="1" stop-color="#f97316" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <text class="side" x="200" y="26">المتفاعلات</text>
+          <text class="side" x="700" y="26">النواتج</text>
+
+          @if (f.glow > 0) {
+            <circle [attr.cx]="p.mid.x" [attr.cy]="p.mid.y" r="170" fill="url(#rx-heat)" [attr.opacity]="f.glow" />
+          }
+          @if (f.flash > 0) {
+            <circle class="bang" [attr.cx]="p.mid.x - 20" [attr.cy]="p.mid.y" [attr.r]="60 + f.flash * 25" [attr.opacity]="0.25 * f.flash" />
+          }
+
+          @for (b of f.bondsBefore; track $index) {
+            <line class="bond" [attr.x1]="b.x1" [attr.y1]="b.y1" [attr.x2]="b.x2" [attr.y2]="b.y2"
+                  [attr.stroke-width]="p.r * 0.45" [attr.opacity]="f.oldBonds" />
+          }
+          @for (b of f.bondsAfter; track $index) {
+            <line class="bond new" [attr.x1]="b.x1" [attr.y1]="b.y1" [attr.x2]="b.x2" [attr.y2]="b.y2"
+                  [attr.stroke-width]="p.r * 0.45" [attr.opacity]="f.newBonds" />
+          }
+
+          @for (x of f.atoms; track $index) {
+            <g [attr.transform]="'translate(' + x.x + ' ' + x.y + ')'">
+              <circle [attr.r]="p.r" [attr.fill]="x.a.color" class="atom" />
+              <circle [attr.r]="p.r" fill="url(#rx-shine)" />
+              @if (p.r >= 7) {
+                <text class="sym" [attr.fill]="x.a.ink" [attr.font-size]="p.r * (x.a.el.length > 1 ? 0.8 : 0.95)">{{ x.a.el }}</text>
+              }
+            </g>
+          }
+
+          @if (p.r >= 8) {
+            @if (f.labelsBefore > 0) {
+              @for (m of p.reactants; track $index) {
+                <text class="lbl" [attr.x]="m.label.x" [attr.y]="m.label.y" [attr.opacity]="f.labelsBefore">
+                  @for (q of parts(m.formula); track $index) {<tspan [attr.font-size]="q.sub ? '70%' : null" [attr.dy]="q.sub ? 3 : (($index && parts(m.formula)[$index - 1].sub) ? -3 : null)">{{ q.text }}</tspan>}@if (m.charge) {<tspan font-size="70%" dy="-6">{{ charge(m.charge) }}</tspan>}
+                </text>
+              }
+            }
+            @if (f.labelsAfter > 0) {
+              @for (m of p.products; track $index) {
+                <text class="lbl" [attr.x]="m.label.x" [attr.y]="m.label.y" [attr.opacity]="f.labelsAfter">
+                  @for (q of parts(m.formula); track $index) {<tspan [attr.font-size]="q.sub ? '70%' : null" [attr.dy]="q.sub ? 3 : (($index && parts(m.formula)[$index - 1].sub) ? -3 : null)">{{ q.text }}</tspan>}@if (m.charge) {<tspan font-size="70%" dy="-6">{{ charge(m.charge) }}</tspan>}
+                </text>
+              }
+            }
+          }
+        </svg>
+
+        <div class="counts">
+          <span class="ttl">عدد الذرات:</span>
+          @for (c of p.counts; track c.el) {
+            <span class="cnt">
+              <i [style.background]="c.color"></i><b dir="ltr">{{ c.el }}</b>
+              <span>{{ c.left }} قبل</span>
+              <span>{{ c.right }} بعد</span>
+              <span class="ok">✓</span>
+            </span>
+          }
+        </div>
+        }
+
+        <ol class="steps">
+          @for (label of stepLabels(); track $index) {
+            <li>
+              <button [class.on]="step() === $index" [class.past]="step() > $index" (click)="goTo($index)">
+                <span class="n">{{ $index + 1 }}</span>{{ label }}
+              </button>
+            </li>
+          }
+        </ol>
+
+        <div class="controls">
+          <button class="primary" (click)="toggle()">{{ playing() ? '⏸ إيقاف' : '▶ تشغيل' }}</button>
+          <button (click)="replay()">↻ من الأول</button>
+          <input type="range" min="0" [max]="end" step="0.01" [value]="time()" (input)="seek($any($event.target).value)"
+                 aria-label="مكان الأنيميشن" />
+          <select [value]="'' + speed()" (change)="setSpeed($any($event.target).value)" aria-label="السرعة">
+            <option value="0.5">بطيء</option>
+            <option value="1">عادي</option>
+            <option value="2">سريع</option>
+          </select>
+        </div>
+
+        @if (explanation()) {
+          <p class="explain">💡 {{ explanation() }}</p>
+        }
+        @if (mode() === 'molecules') {
+          <p class="hint">الشكل توضيحي: ترتيب الذرات وأشكال الجزيئات تقريبي، المهم إن الذرات نفسها هي اللي بتتنقل من المتفاعلات للنواتج.</p>
+        }
+      }
+    }
+  </div>
+</div>
